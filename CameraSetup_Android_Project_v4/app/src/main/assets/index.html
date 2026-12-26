@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Camera & Net Setup v4</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 74px; }
+    header { background: #020617; padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 10; }
+    header h1 { margin: 0; font-size: 17px; color: var(--accent); }
+    header p { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+    .container { padding: 12px; display: none; }
+    .container.active { display: block; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .card-title { font-weight: 700; font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; margin-top: 8px; }
+    input, select, textarea { width: 100%; padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border); background: #0f172a; color: var(--text); font-size: 13px; }
+    textarea { min-height: 60px; resize: vertical; }
+    button { width: 100%; padding: 10px; margin-top: 10px; border: none; border-radius: 8px; background: var(--accent); color: #0f172a; font-weight: 700; font-size: 13px; cursor: pointer; }
+    button.secondary { background: #334155; color: var(--text); }
+    button.danger { background: var(--danger); color: white; margin-top: 6px; padding: 7px; font-size: 12px; }
+    .row { display: flex; gap: 8px; }
+    .row > * { flex: 1; }
+    .item { border-bottom: 1px solid var(--border); padding: 10px 0; }
+    .item:last-child { border-bottom: none; }
+    .item-title { font-weight: 700; font-size: 14px; }
+    .item-meta { font-size: 12px; color: var(--muted); word-break: break-all; margin-top: 3px; line-height: 1.45; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 10px; background: #0369a1; color: white; margin-left: 5px; font-weight: 600; }
+    .badge.open { background: #16a34a; }
+    .badge.closed { background: #475569; }
+    .badge.net { background: #7c3aed; }
+    .badge.warn { background: #d97706; }
+    .badge.pro { background: #0284c7; }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; background: #020617; border-top: 1px solid var(--border); display: flex; z-index: 20; }
+    nav button { flex: 1; margin: 0; border-radius: 0; background: transparent; color: var(--muted); font-size: 10.5px; padding: 11px 2px; font-weight: 600; }
+    nav button.active { color: var(--accent); border-top: 2px solid var(--accent); }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip { background: #0f172a; border: 1px solid var(--border); color: var(--text); font-size: 11px; padding: 5px 9px; border-radius: 999px; cursor: pointer; }
+    .reset-box { background: #0f172a; border: 1px solid var(--border); border-radius: 10px; padding: 11px; margin-top: 8px; }
+    .reset-step { font-size: 12.5px; color: var(--text); margin: 4px 0; line-height: 1.45; }
+    .reset-note { font-size: 11.5px; color: #fbbf24; margin-top: 6px; line-height: 1.4; }
+    .checklist-item { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: 1px solid #1e293b; font-size: 12.5px; }
+    .checklist-item:last-child { border-bottom: none; }
+    .checklist-item input[type="checkbox"] { width: auto; margin: 2px 0 0; }
+    .pill-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
+    .pill-tab { flex: 1; margin: 0; padding: 8px 6px; font-size: 11.5px; border-radius: 8px; background: #0f172a; color: var(--muted); border: 1px solid var(--border); }
+    .pill-tab.active { background: #0369a1; color: #fff; border-color: #38bdf8; }
+    .subpanel { display: none; }
+    .subpanel.active { display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Camera &amp; Network Setup v4</h1>
+    <p>Camera • Thiết bị mạng • Scan Port TCP • Reset + Partner/Care • DDNS</p>
+  </header>
+
+  <!-- TAB 1: CAMERA -->
+  <div id="tab-cams" class="container active">
+    <div class="card">
+      <div class="card-title">Thêm camera mới</div>
+      <label>Tên camera</label>
+      <input id="camName" placeholder="VD: Cổng chính" />
+      <label>Hãng</label>
+      <select id="camBrand" onchange="applyCamPreset()">
+        <option value="Hikvision">Hikvision</option>
+        <option value="Dahua">Dahua</option>
+        <option value="IMOU">IMOU</option>
+        <option value="Puratech">Puratech</option>
+        <option value="TVT">TVT</option>
+        <option value="ONVIF">ONVIF Chung</option>
+      </select>
+      <div class="row">
+        <div>
+          <label>IP / DDNS</label>
+          <input id="camIp" value="192.168.1.100" />
+        </div>
+        <div>
+          <label>Port RTSP</label>
+          <input id="camPort" value="554" type="number" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>User</label>
+          <input id="camUser" value="admin" />
+        </div>
+        <div>
+          <label>Password</label>
+          <input id="camPass" type="password" placeholder="••••" />
+        </div>
+      </div>
+      <label>Đường dẫn RTSP</label>
+      <input id="camPath" value="/Streaming/Channels/101" />
+      <button onclick="addCamera()">Lưu camera</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Camera đã lưu (<span id="camCount">0</span>)</div>
+      <div id="camList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 2: THIẾT BỊ MẠNG -->
+  <div id="tab-net" class="container">
+    <div class="card">
+      <div class="card-title">Gom cấu hình thiết bị mạng</div>
+      <label>Mẫu thiết bị nhanh</label>
+      <select id="netPreset" onchange="applyNetPreset()">
+        <option value="">-- Chọn mẫu thiết bị --</option>
+        <option value="MikroTik">MikroTik RB750Gr3 (Router)</option>
+        <option value="Ruijie">Ruijie Reyee RG-EW1200G Pro / EG</option>
+        <option value="Huawei">Huawei HG8041X6-12 (Modem/ONT)</option>
+        <option value="Totolink">Totolink N600R (AP/Router)</option>
+        <option value="ZKTeco">ZKTeco / Ronald Jack (Chấm công)</option>
+      </select>
+      <div class="row">
+        <div>
+          <label>Tên thiết bị</label>
+          <input id="netName" placeholder="VD: Router tầng 1" />
+        </div>
+        <div>
+          <label>Loại</label>
+          <select id="netType">
+            <option value="Router">Router / LB</option>
+            <option value="AP/Wi-Fi">AP / Wi-Fi</option>
+            <option value="Modem/ONT">Modem / ONT</option>
+            <option value="Switch">Switch</option>
+            <option value="Access Control">Chấm công</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>IP / Hostname</label>
+          <input id="netIp" value="192.168.1.1" />
+        </div>
+        <div>
+          <label>Port quản trị</label>
+          <input id="netPort" value="80" type="number" />
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <label>User</label>
+          <input id="netUser" value="admin" />
+        </div>
+        <div>
+          <label>Password</label>
+          <input id="netPass" type="password" placeholder="••••" />
+        </div>
+      </div>
+      <label>Ghi chú (SSID, VLAN, DNS, Port Forward...)</label>
+      <textarea id="netNote" placeholder="VD: Wi-Fi 5GHz, VLAN 10, DNS NextDNS"></textarea>
+      <button onclick="addNetDevice()">Lưu thiết bị mạng</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Thiết bị mạng đã lưu (<span id="netCount">0</span>)</div>
+      <div id="netList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: SCAN PORT -->
+  <div id="tab-scan" class="container">
+    <div class="card">
+      <div class="card-title">Quét cổng (TCP Port Scanner)</div>
+      <div class="item-meta" id="scanEnvNote">Đang kiểm tra môi trường...</div>
+      <label>IP / Tên miền cần quét</label>
+      <input id="scanHost" value="192.168.1.1" placeholder="192.168.1.1 hoặc tenmien.hopto.org" />
+      <label>Danh sách port (cách nhau dấu phẩy)</label>
+      <input id="scanPorts" value="80,443,554,8000,37777,6036,8291,4370,22" />
+      <div class="chip-group">
+        <span class="chip" onclick="setScanPreset('80,443,554,8000,8443')">Hikvision</span>
+        <span class="chip" onclick="setScanPreset('80,443,554,37777,37778')">Dahua/IMOU</span>
+        <span class="chip" onclick="setScanPreset('80,554,6036,9008')">Puratech/TVT</span>
+        <span class="chip" onclick="setScanPreset('22,80,443,8291,8728,8729')">MikroTik</span>
+        <span class="chip" onclick="setScanPreset('80,443,4370')">ZKTeco</span>
+      </div>
+      <button onclick="runPortScan()">Bắt đầu quét port</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Kết quả quét</div>
+      <div id="scanResults"><div class="item-meta">Chưa có kết quả.</div></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: RESET PASS + HIK-PARTNER PRO + DOLY CARE -->
+  <div id="tab-reset" class="container">
+    <div class="pill-tabs">
+      <button class="pill-tab active" onclick="switchSubpanel('guides', this)">Reset hãng</button>
+      <button class="pill-tab" onclick="switchSubpanel('hikpartner', this)">Hik-Partner Pro</button>
+      <button class="pill-tab" onclick="switchSubpanel('dolycare', this)">Doly Care</button>
+    </div>
+
+    <!-- SUBPANEL 1: HƯỚNG DẪN RESET CÁC HÃNG -->
+    <div id="sub-guides" class="subpanel active">
+      <div class="card">
+        <div class="card-title">Reset mật khẩu các hãng camera</div>
+        <label>Chọn hãng cần xem hướng dẫn &amp; mã reset</label>
+        <select id="resetBrand" onchange="renderResetGuide()">
+          <option value="Hikvision">Hikvision / Hilook</option>
+          <option value="Dahua">Dahua / KBVision</option>
+          <option value="IMOU">IMOU (Camera Wi-Fi)</option>
+          <option value="TVT">TVT (Đầu ghi / Camera)</option>
+          <option value="Puratech">Puratech</option>
+          <option value="Ezviz">Ezviz</option>
+        </select>
+        <div id="resetGuideBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Tính nhanh Super Password theo ngày</div>
+        <div class="item-meta">Dùng tham khảo cho một số dòng đầu ghi cũ yêu cầu nhập ngày hiển thị trên màn hình thiết bị.</div>
+        <label>Ngày hiển thị trên đầu ghi</label>
+        <input id="resetDate" type="date" />
+        <button class="secondary" onclick="calcDailyCode()">Tạo chuỗi ngày tham chiếu</button>
+        <div id="dailyCodeResult" class="item-meta" style="margin-top:8px; color:var(--accent); font-weight:700;"></div>
+      </div>
+    </div>
+
+    <!-- SUBPANEL 2: HIK-PARTNER PRO -->
+    <div id="sub-hikpartner" class="subpanel">
+      <div class="card">
+        <div class="card-title">Hik-Partner Pro <span class="badge pro">Đại lý / Reset</span></div>
+        <div class="item-meta">Gom quy trình reset mật khẩu, kiểm tra trạng thái thiết bị, quản lý khách hàng/site và phiếu hỗ trợ Hikvision.</div>
+        <label>Mã phiếu / Ticket ID</label>
+        <input id="hpTicket" placeholder="VD: HP-2026-014" />
+        <div class="row">
+          <div>
+            <label>Serial / Model</label>
+            <input id="hpSerial" placeholder="DS-2CD1023G2..." />
+          </div>
+          <div>
+            <label>Phương thức reset</label>
+            <select id="hpMethod">
+              <option value="XML File (SADP)">XML File (SADP)</option>
+              <option value="QR Code (App)">QR Code (App)</option>
+              <option value="Security Question">Câu hỏi bảo mật</option>
+              <option value="Unbind Account">Gỡ tài khoản cũ (Unbind)</option>
+            </select>
+          </div>
+        </div>
+        <label>Ghi chú trạng thái / Site khách hàng</label>
+        <textarea id="hpNote" placeholder="VD: Đã gửi XML chờ duyệt, khách cần gỡ tài khoản Hik-Connect cũ"></textarea>
+        <button onclick="saveHikTicket()">Lưu phiếu Hik-Partner Pro</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Checklist thao tác Hik-Partner Pro</div>
+        <div id="hpChecklist"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Phiếu đã lưu (<span id="hpCount">0</span>)</div>
+        <div id="hpList"></div>
+      </div>
+    </div>
+
+    <!-- SUBPANEL 3: DOLY CARE -->
+    <div id="sub-dolycare" class="subpanel">
+      <div class="card">
+        <div class="card-title">Doly Care <span class="badge warn">Bảo hành / Reset</span></div>
+        <div class="item-meta">Gom quy trình tiếp nhận bảo hành, kiểm tra tem/serial, đặt lại mật khẩu/khôi phục cài đặt gốc và bàn giao thiết bị.</div>
+        <label>Mã phiếu / Tên khách hàng</label>
+        <input id="dcCustomer" placeholder="VD: Khách cổng chính - ĐN" />
+        <div class="row">
+          <div>
+            <label>Hãng / Model</label>
+            <input id="dcModel" placeholder="VD: IMOU / Dahua / NVR" />
+          </div>
+          <div>
+            <label>Hạng mục xử lý</label>
+            <select id="dcAction">
+              <option value="Reset mật khẩu">Reset mật khẩu</option>
+              <option value="Khôi phục cài đặt gốc">Khôi phục cài đặt gốc</option>
+              <option value="Kiểm tra nguồn/HDD">Kiểm tra nguồn/HDD</option>
+              <option value="Đổi thiết bị bảo hành">Đổi thiết bị bảo hành</option>
+            </select>
+          </div>
+        </div>
+        <label>Ghi chú tiếp nhận &amp; kết quả</label>
+        <textarea id="dcNote" placeholder="VD: Chụp tem SN, xác nhận hết hạn hoặc còn bảo hành, đã bàn giao pass mới"></textarea>
+        <button onclick="saveDolyTicket()">Lưu phiếu Doly Care</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Checklist quy trình Doly Care</div>
+        <div id="dcChecklist"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Phiếu đã lưu (<span id="dcCount">0</span>)</div>
+        <div id="dcList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: DDNS & BACKUP -->
+  <div id="tab-ddns" class="container">
+    <div class="card">
+      <div class="card-title">Cấu hình No-IP / DDNS &amp; DNS</div>
+      <label>Hostname No-IP</label>
+      <input id="ddnsHost" placeholder="ctyhuuhay.hopto.org" />
+      <div class="row">
+        <div>
+          <label>Server Port</label>
+          <input id="ddnsPort" value="8000" type="number" />
+        </div>
+        <div>
+          <label>HTTP Port</label>
+          <input id="ddnsHttp" value="80" type="number" />
+        </div>
+      </div>
+      <label>Private DNS / Filtering</label>
+      <input id="ddnsDns" placeholder="6919f4.dns.nextdns.io" />
+      <button onclick="saveDdns()">Lưu DDNS &amp; DNS</button>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Tính dung lượng ổ cứng NVR</div>
+      <div class="row">
+        <div>
+          <label>Số camera</label>
+          <input id="calcCams" value="8" type="number" />
+        </div>
+        <div>
+          <label>Bitrate (Mbps)</label>
+          <input id="calcMbps" value="4" type="number" />
+        </div>
+        <div>
+          <label>Số ngày</label>
+          <input id="calcDays" value="30" type="number" />
+        </div>
+      </div>
+      <button class="secondary" onclick="calcStorage()">Tính dung lượng</button>
+      <div id="calcResult" style="margin-top:10px; font-weight:700; color:var(--accent); font-size:13px;"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Sao lưu / Khôi phục toàn bộ (JSON)</div>
+      <div class="row">
+        <button class="secondary" onclick="exportBackup()">Xuất JSON</button>
+        <button class="secondary" onclick="importBackup()">Nhập JSON</button>
+      </div>
+      <textarea id="backupArea" placeholder="Dán JSON backup vào đây để khôi phục..." style="margin-top:8px;"></textarea>
+    </div>
+  </div>
+
+  <nav>
+    <button class="active" onclick="switchTab('cams', this)">Camera</button>
+    <button onclick="switchTab('net', this)">Thiết bị</button>
+    <button onclick="switchTab('scan', this)">Scan Port</button>
+    <button onclick="switchTab('reset', this)">Reset Pass</button>
+    <button onclick="switchTab('ddns', this)">DDNS &amp; Lưu</button>
+  </nav>
+
+  <script>
+    const camPresets = {
+      Hikvision: { port: 554, path: '/Streaming/Channels/101' },
+      Dahua: { port: 554, path: '/cam/realmonitor?channel=1&subtype=0' },
+      IMOU: { port: 554, path: '/cam/realmonitor?channel=1&subtype=0' },
+      Puratech: { port: 554, path: '/ch01/0' },
+      TVT: { port: 554, path: '/ch01/0' },
+      ONVIF: { port: 554, path: '/stream1' }
+    };
+
+    const netPresets = {
+      MikroTik: { name: 'MikroTik RB750Gr3', type: 'Router', ip: '192.168.88.1', port: 8291, user: 'admin', note: 'Winbox 8291 | API 8728' },
+      Ruijie: { name: 'Ruijie Reyee RG-EW1200G Pro', type: 'AP/Wi-Fi', ip: '192.168.110.1', port: 80, user: 'admin', note: 'Quản lý Cloud Reyee' },
+      Huawei: { name: 'Huawei HG8041X6-12', type: 'Modem/ONT', ip: '192.168.1.1', port: 80, user: 'admin', note: 'Modem quang chính' },
+      Totolink: { name: 'Totolink N600R', type: 'AP/Wi-Fi', ip: '192.168.0.1', port: 80, user: 'admin', note: 'Access Point' },
+      ZKTeco: { name: 'ZKTeco / Ronald Jack', type: 'Access Control', ip: '192.168.1.201', port: 4370, user: 'admin', note: 'Port kết nối máy chấm công 4370' }
+    };
+
+    const resetGuides = {
+      Hikvision: {
+        tool: 'SADP Tool / Hik-Partner Pro',
+        defaultLogin: 'User: admin | Pass: tự đặt khi kích hoạt (không có mật khẩu mặc định cố định trên firmware mới)',
+        steps: [
+          '1. Mở SADP Tool trên máy tính cùng mạng LAN với camera/đầu ghi -> chọn thiết bị -> bấm Forgot Password.',
+          '2. Xuất file XML (Export) hoặc chụp mã QR.',
+          '3. Gửi XML / QR qua Hik-Partner Pro hoặc bộ phận hỗ trợ hãng để nhận file Encrypt / mã xác thực.',
+          '4. Nhập lại file Encrypt (hoặc chuỗi key) vào SADP Tool và đặt mật khẩu mới.'
+        ],
+        note: 'Nút reset cứng trên camera IP: rút nguồn -> giữ nút Reset -> cắm nguồn giữ thêm 15–20 giây đến khi đèn/âm báo khởi động lại.'
+      },
+      Dahua: {
+        tool: 'ConfigTool / DMSS',
+        defaultLogin: 'User: admin | Đời cũ: admin / admin hoặc 888888 (đời mới tự đặt khi kích hoạt)',
+        steps: [
+          '1. Trên màn hình đầu ghi hoặc trình duyệt: chọn Forgot Password.',
+          '2. Quét mã QR hiển thị bằng ứng dụng DMSS (hoặc dùng ConfigTool xuất file XML).',
+          '3. Nhận mã bảo mật gửi về email đã đăng ký hoặc qua hỗ trợ kỹ thuật hãng.',
+          '4. Nhập mã bảo mật để đặt lại mật khẩu mới.'
+        ],
+        note: 'Một số đầu ghi Dahua đời cũ hỗ trợ nút reset cứng trên mainboard (nhấn giữ khi cấp nguồn 10–15 giây).'
+      },
+      IMOU: {
+        tool: 'Ứng dụng Imou Life',
+        defaultLogin: 'User: admin | Mật khẩu mặc định là Safety Code (8 ký tự in hoa trên tem đáy camera)',
+        steps: [
+          '1. Cắm nguồn chờ camera khởi động xong (~1 phút).',
+          '2. Nhấn giữ nút Reset trên thân camera khoảng 10 giây cho đến khi nghe tiếng bíp hoặc đèn LED chuyển xanh lá nhấp nháy.',
+          '3. Mở app Imou Life -> quét mã QR trên tem để cấu hình lại Wi-Fi và mật khẩu.'
+        ],
+        note: 'Nếu camera đang gán tài khoản cũ của người khác, cần gỡ thiết bị (Delete) trên tài khoản cũ trước khi thêm mới.'
+      },
+      TVT: {
+        tool: 'Màn hình trực tiếp / IP Tool / Hỗ trợ hãng',
+        defaultLogin: 'User: admin | Pass mặc định đời cũ: 123456',
+        steps: [
+          '1. Trên màn hình đăng nhập đầu ghi TVT: bấm Quên mật khẩu (Forgot Password).',
+          '2. Trả lời câu hỏi bảo mật đã cài, hoặc chụp màn hình mã Serial/QR kèm ngày giờ hiển thị trên đầu ghi.',
+          '3. Dùng mã Super Password do nhà phân phối/hãng cấp theo đúng ngày giờ hiển thị trên đầu ghi.',
+          '4. Đăng nhập và đổi ngay sang mật khẩu mới.'
+        ],
+        note: 'Đảm bảo ngày giờ trên đầu ghi chính xác trước khi yêu cầu mã reset.'
+      },
+      Puratech: {
+        tool: 'IP Search / Màn hình trực tiếp / Hỗ trợ hãng',
+        defaultLogin: 'User: admin | Pass mặc định đời cũ: để trống hoặc 123456',
+        steps: [
+          '1. Kiểm tra dòng đầu ghi/camera (VD: PRC-309IP, PRC-4600N) và ngày giờ hiển thị trên màn hình.',
+          '2. Chọn Quên mật khẩu trên màn hình đăng nhập nếu có câu hỏi bảo mật hoặc email khôi phục.',
+          '3. Nếu không có, chụp tem Serial + ngày giờ màn hình gửi nhà cung cấp để lấy mã khôi phục theo ngày.',
+          '4. Với camera IP có nút reset cứng: giữ nút Reset 10–15 giây khi cấp nguồn.'
+        ],
+        note: 'Mật khẩu mới nên lưu lại ngay vào tab Camera trong app này để tránh quên.'
+      },
+      Ezviz: {
+        tool: 'Ứng dụng Ezviz',
+        defaultLogin: 'User: admin | Mật khẩu mặc định là Verification Code (6 chữ in hoa trên tem camera)',
+        steps: [
+          '1. Cắm nguồn và chờ đèn trạng thái hoạt động ổn định.',
+          '2. Nhấn giữ nút Reset từ 5–10 giây đến khi camera báo âm thanh khởi động lại.',
+          '3. Mở app Ezviz để kết nối lại Wi-Fi hoặc dùng cáp LAN.'
+        ],
+        note: 'Nếu cần gỡ liên kết tài khoản cũ, làm theo mục Unbind trong app Ezviz với ảnh chụp tem thiết bị.'
+      }
+    };
+
+    const hpChecklistItems = [
+      'Đối chiếu Serial Number & model thiết bị trên tem thật',
+      'Xuất file XML từ SADP Tool hoặc chụp QR reset trên màn hình',
+      'Kiểm tra trạng thái online / offline & tài khoản Hik-Connect cũ',
+      'Gửi yêu cầu Unbind / Reset trên Hik-Partner Pro & lưu mã phiếu',
+      'Đặt lại mật khẩu mạnh và cập nhật lại vào tab Camera'
+    ];
+
+    const dcChecklistItems = [
+      'Chụp ảnh tem Serial, mặt trước/sau & tình trạng vật lý thiết bị',
+      'Kiểm tra nguồn, cổng LAN/PoE và tình trạng ổ cứng (nếu là đầu ghi)',
+      'Xác nhận yêu cầu: Reset mật khẩu / Khôi phục gốc / Bảo hành',
+      'Thực hiện reset & kiểm tra lại luồng hình/trạng thái hoạt động',
+      'Bàn giao mật khẩu mới & ghi chú phiếu xử lý'
+    ];
+
+    const portNames = {
+      22: 'SSH', 80: 'HTTP', 443: 'HTTPS', 554: 'RTSP',
+      4370: 'ZKTeco', 6036: 'TVT/Puratech', 8000: 'Hikvision SDK',
+      8291: 'MikroTik Winbox', 8443: 'HTTPS Alt', 8728: 'MikroTik API',
+      8729: 'MikroTik API-SSL', 9008: 'TVT Mobile', 37777: 'Dahua TCP', 37778: 'Dahua UDP'
+    };
+
+    const isAndroidNative = typeof window.AndroidNet !== 'undefined';
+    document.getElementById('scanEnvNote').innerHTML = isAndroidNative
+      ? 'Chế độ: <b style="color:#22c55e;">Native TCP Socket (quét thật trong APK)</b>'
+      : 'Chế độ: <b style="color:#f59e0b;">Trình duyệt (quét thật khi build APK)</b>';
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.container').forEach(el => el.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function switchSubpanel(name, btn) {
+      document.querySelectorAll('.subpanel').forEach(el => el.classList.remove('active'));
+      document.getElementById('sub-' + name).classList.add('active');
+      document.querySelectorAll('.pill-tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    // Camera
+    function applyCamPreset() {
+      const b = document.getElementById('camBrand').value;
+      document.getElementById('camPort').value = camPresets[b].port;
+      document.getElementById('camPath').value = camPresets[b].path;
+    }
+    const getCams = () => JSON.parse(localStorage.getItem('cameras_apk') || '[]');
+    function renderCams() {
+      const list = getCams();
+      document.getElementById('camCount').textContent = list.length;
+      const box = document.getElementById('camList');
+      if (!list.length) { box.innerHTML = '<div class="item-meta">Chưa có camera nào.</div>'; return; }
+      box.innerHTML = list.map((c, i) => `
+        <div class="item">
+          <div class="item-title">${c.name} <span class="badge">${c.brand}</span></div>
+          <div class="item-meta">rtsp://${c.user}:****@${c.ip}:${c.port}${c.path}</div>
+          <div class="row">
+            <button class="secondary" style="padding:6px;font-size:11px;" onclick="quickScan('${c.ip}', '80,554,8000,37777,6036')">Quét port</button>
+            <button class="danger" onclick="delCam(${i})">Xóa</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function addCamera() {
+      const list = getCams();
+      list.push({
+        name: document.getElementById('camName').value.trim() || 'Camera mới',
+        brand: document.getElementById('camBrand').value,
+        ip: document.getElementById('camIp').value.trim(),
+        port: document.getElementById('camPort').value.trim() || '554',
+        user: document.getElementById('camUser').value.trim() || 'admin',
+        pass: document.getElementById('camPass').value,
+        path: document.getElementById('camPath').value.trim()
+      });
+      localStorage.setItem('cameras_apk', JSON.stringify(list));
+      document.getElementById('camName').value = '';
+      renderCams();
+    }
+    function delCam(i) {
+      const list = getCams(); list.splice(i, 1);
+      localStorage.setItem('cameras_apk', JSON.stringify(list));
+      renderCams();
+    }
+
+    // Network Devices
+    function applyNetPreset() {
+      const k = document.getElementById('netPreset').value;
+      if (!k || !netPresets[k]) return;
+      const p = netPresets[k];
+      document.getElementById('netName').value = p.name;
+      document.getElementById('netType').value = p.type;
+      document.getElementById('netIp').value = p.ip;
+      document.getElementById('netPort').value = p.port;
+      document.getElementById('netUser').value = p.user;
+      document.getElementById('netNote').value = p.note;
+    }
+    const getNet = () => JSON.parse(localStorage.getItem('net_devices_apk') || '[]');
+    function renderNet() {
+      const list = getNet();
+      document.getElementById('netCount').textContent = list.length;
+      const box = document.getElementById('netList');
+      if (!list.length) { box.innerHTML = '<div class="item-meta">Chưa có thiết bị mạng nào.</div>'; return; }
+      box.innerHTML = list.map((d, i) => `
+        <div class="item">
+          <div class="item-title">${d.name} <span class="badge net">${d.type}</span></div>
+          <div class="item-meta">IP: ${d.ip}:${d.port} | User: ${d.user}<br>${d.note || ''}</div>
+          <div class="row">
+            <button class="secondary" style="padding:6px;font-size:11px;" onclick="quickScan('${d.ip}', '${d.port},80,443,22,8291,4370')">Quét port</button>
+            <button class="danger" onclick="delNet(${i})">Xóa</button>
+          </div>
+        </div>
+      `).join('');
+    }
+    function addNetDevice() {
+      const list = getNet();
+      list.push({
+        name: document.getElementById('netName').value.trim() || 'Thiết bị mạng',
+        type: document.getElementById('netType').value,
+        ip: document.getElementById('netIp').value.trim(),
+        port: document.getElementById('netPort').value.trim() || '80',
+        user: document.getElementById('netUser').value.trim() || 'admin',
+        pass: document.getElementById('netPass').value,
+        note: document.getElementById('netNote').value.trim()
+      });
+      localStorage.setItem('net_devices_apk', JSON.stringify(list));
+      document.getElementById('netName').value = '';
+      renderNet();
+    }
+    function delNet(i) {
+      const list = getNet(); list.splice(i, 1);
+      localStorage.setItem('net_devices_apk', JSON.stringify(list));
+      renderNet();
+    }
+
+    // Port Scanner
+    function setScanPreset(ports) {
+      document.getElementById('scanPorts').value = ports;
+    }
+    function quickScan(ip, ports) {
+      document.getElementById('scanHost').value = ip;
+      document.getElementById('scanPorts').value = ports;
+      switchTab('scan', document.querySelectorAll('nav button')[2]);
+      runPortScan();
+    }
+    function runPortScan() {
+      const host = document.getElementById('scanHost').value.trim();
+      const portsCsv = document.getElementById('scanPorts').value.trim();
+      if (!host || !portsCsv) return;
+      const box = document.getElementById('scanResults');
+      box.innerHTML = `<div class="item-meta">Đang quét ${host}...</div>`;
+
+      if (isAndroidNative) {
+        window.AndroidNet.scanPorts(host, portsCsv, 800);
+      } else {
+        const ports = portsCsv.split(',').map(p => Number(p.trim())).filter(Boolean);
+        box.innerHTML = ports.map(p => `
+          <div class="item">
+            <span class="item-title">Port ${p}</span>
+            <span class="badge closed">Cần APK native</span>
+            <div class="item-meta">${portNames[p] || 'TCP Service'}</div>
+          </div>
+        `).join('');
+      }
+    }
+    window.onNativeScanResult = function(payload) {
+      const box = document.getElementById('scanResults');
+      box.innerHTML = payload.results.map(r => `
+        <div class="item">
+          <div class="item-title">
+            Port ${r.port} (${portNames[r.port] || 'TCP'})
+            <span class="badge ${r.open ? 'open' : 'closed'}">${r.open ? 'MỞ' : 'ĐÓNG'}</span>
+          </div>
+          <div class="item-meta">Host: ${payload.host} | Thời gian phản hồi: ${r.latency} ms</div>
+        </div>
+      `).join('');
+    };
+
+    // Reset Pass Guides
+    function renderResetGuide() {
+      const brand = document.getElementById('resetBrand').value;
+      const g = resetGuides[brand];
+      if (!g) return;
+      document.getElementById('resetGuideBox').innerHTML = `
+        <div class="reset-box">
+          <div class="item-title">${brand} <span class="badge warn">${g.tool}</span></div>
+          <div class="item-meta" style="margin:6px 0; color:#e2e8f0;"><b>Mặc định:</b> ${g.defaultLogin}</div>
+          ${g.steps.map(s => `<div class="reset-step">${s}</div>`).join('')}
+          <div class="reset-note">Lưu ý: ${g.note}</div>
+        </div>
+      `;
+    }
+    function calcDailyCode() {
+      const val = document.getElementById('resetDate').value;
+      if (!val) {
+        document.getElementById('dailyCodeResult').textContent = 'Vui lòng chọn ngày hiển thị trên đầu ghi.';
+        return;
+      }
+      const [y, m, d] = val.split('-');
+      const sum = Number(y) + Number(m) + Number(d);
+      document.getElementById('dailyCodeResult').textContent =
+        `Ngày chuẩn: ${y}${m}${d} | Tổng kiểm tra (YYYY+MM+DD): ${sum}`;
+    }
+
+    // Checklists
+    function renderChecklist(storageKey, boxId, items) {
+      const state = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      document.getElementById(boxId).innerHTML = items.map((text, idx) => `
+        <label class="checklist-item">
+          <input type="checkbox" ${state[idx] ? 'checked' : ''} onchange="toggleCheck('${storageKey}', ${idx}, this.checked)" />
+          <span>${text}</span>
+        </label>
+      `).join('');
+    }
+    function toggleCheck(storageKey, idx, checked) {
+      const state = JSON.parse(localStorage.getItem(storageKey) || '{}');
+      state[idx] = checked;
+      localStorage.setItem(storageKey, JSON.stringify(state));
+    }
+
+    // Hik-Partner Pro tickets
+    const getHp = () => JSON.parse(localStorage.getItem('hp_tickets_apk') || '[]');
+    function renderHp() {
+      const list = getHp();
+      document.getElementById('hpCount').textContent = list.length;
+      const box = document.getElementById('hpList');
+      if (!list.length) { box.innerHTML = '<div class="item-meta">Chưa có phiếu Hik-Partner Pro.</div>'; return; }
+      box.innerHTML = list.map((t, i) => `
+        <div class="item">
+          <div class="item-title">${t.ticket} <span class="badge pro">${t.method}</span></div>
+          <div class="item-meta">SN: ${t.serial || '-'}<br>${t.note || ''}</div>
+          <button class="danger" onclick="delHp(${i})">Xóa</button>
+        </div>
+      `).join('');
+    }
+    function saveHikTicket() {
+      const list = getHp();
+      list.unshift({
+        ticket: document.getElementById('hpTicket').value.trim() || 'HP-TICKET',
+        serial: document.getElementById('hpSerial').value.trim(),
+        method: document.getElementById('hpMethod').value,
+        note: document.getElementById('hpNote').value.trim()
+      });
+      localStorage.setItem('hp_tickets_apk', JSON.stringify(list));
+      document.getElementById('hpTicket').value = '';
+      document.getElementById('hpNote').value = '';
+      renderHp();
+    }
+    function delHp(i) {
+      const list = getHp(); list.splice(i, 1);
+      localStorage.setItem('hp_tickets_apk', JSON.stringify(list));
+      renderHp();
+    }
+
+    // Doly Care tickets
+    const getDc = () => JSON.parse(localStorage.getItem('dc_tickets_apk') || '[]');
+    function renderDc() {
+      const list = getDc();
+      document.getElementById('dcCount').textContent = list.length;
+      const box = document.getElementById('dcList');
+      if (!list.length) { box.innerHTML = '<div class="item-meta">Chưa có phiếu Doly Care.</div>'; return; }
+      box.innerHTML = list.map((t, i) => `
+        <div class="item">
+          <div class="item-title">${t.customer} <span class="badge warn">${t.action}</span></div>
+          <div class="item-meta">Model: ${t.model || '-'}<br>${t.note || ''}</div>
+          <button class="danger" onclick="delDc(${i})">Xóa</button>
+        </div>
+      `).join('');
+    }
+    function saveDolyTicket() {
+      const list = getDc();
+      list.unshift({
+        customer: document.getElementById('dcCustomer').value.trim() || 'Khách hàng',
+        model: document.getElementById('dcModel').value.trim(),
+        action: document.getElementById('dcAction').value,
+        note: document.getElementById('dcNote').value.trim()
+      });
+      localStorage.setItem('dc_tickets_apk', JSON.stringify(list));
+      document.getElementById('dcCustomer').value = '';
+      document.getElementById('dcNote').value = '';
+      renderDc();
+    }
+    function delDc(i) {
+      const list = getDc(); list.splice(i, 1);
+      localStorage.setItem('dc_tickets_apk', JSON.stringify(list));
+      renderDc();
+    }
+
+    // DDNS & Storage & Backup
+    function saveDdns() {
+      const data = {
+        host: document.getElementById('ddnsHost').value.trim(),
+        port: document.getElementById('ddnsPort').value.trim(),
+        http: document.getElementById('ddnsHttp').value.trim(),
+        dns: document.getElementById('ddnsDns').value.trim()
+      };
+      localStorage.setItem('ddns_apk', JSON.stringify(data));
+      alert('Đã lưu cấu hình DDNS & DNS.');
+    }
+    function calcStorage() {
+      const cams = Number(document.getElementById('calcCams').value) || 0;
+      const mbps = Number(document.getElementById('calcMbps').value) || 0;
+      const days = Number(document.getElementById('calcDays').value) || 0;
+      const totalGB = (cams * mbps / 8) * 86400 * days / 1024;
+      document.getElementById('calcResult').textContent =
+        `Cần khoảng ${totalGB.toFixed(0)} GB (~${(totalGB / 1024).toFixed(2)} TB)`;
+    }
+    function exportBackup() {
+      const payload = {
+        cameras: getCams(),
+        networkDevices: getNet(),
+        ddns: JSON.parse(localStorage.getItem('ddns_apk') || '{}'),
+        hikPartnerTickets: getHp(),
+        dolyCareTickets: getDc()
+      };
+      document.getElementById('backupArea').value = JSON.stringify(payload, null, 2);
+    }
+    function importBackup() {
+      try {
+        const data = JSON.parse(document.getElementById('backupArea').value);
+        if (Array.isArray(data.cameras)) localStorage.setItem('cameras_apk', JSON.stringify(data.cameras));
+        if (Array.isArray(data.networkDevices)) localStorage.setItem('net_devices_apk', JSON.stringify(data.networkDevices));
+        if (data.ddns) localStorage.setItem('ddns_apk', JSON.stringify(data.ddns));
+        if (Array.isArray(data.hikPartnerTickets)) localStorage.setItem('hp_tickets_apk', JSON.stringify(data.hikPartnerTickets));
+        if (Array.isArray(data.dolyCareTickets)) localStorage.setItem('dc_tickets_apk', JSON.stringify(data.dolyCareTickets));
+        renderCams(); renderNet(); renderHp(); renderDc();
+        alert('Khôi phục cấu hình thành công!');
+      } catch (e) {
+        alert('JSON không hợp lệ.');
+      }
+    }
+
+    const savedDdns = JSON.parse(localStorage.getItem('ddns_apk') || '{}');
+    if (savedDdns.host) document.getElementById('ddnsHost').value = savedDdns.host;
+    if (savedDdns.port) document.getElementById('ddnsPort').value = savedDdns.port;
+    if (savedDdns.http) document.getElementById('ddnsHttp').value = savedDdns.http;
+    if (savedDdns.dns) document.getElementById('ddnsDns').value = savedDdns.dns;
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('resetDate').value = today;
+
+    renderCams();
+    renderNet();
+    renderResetGuide();
+    renderChecklist('hp_check_apk', 'hpChecklist', hpChecklistItems);
+    renderChecklist('dc_check_apk', 'dcChecklist', dcChecklistItems);
+    renderHp();
+    renderDc();
+  </script>
+</body>
+</html>
